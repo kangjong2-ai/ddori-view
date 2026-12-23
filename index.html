@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>똘이 자동매매</title>
+<meta name="theme-color" content="#0f1014"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="똘이"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://raw.githubusercontent.com; manifest-src 'self'; worker-src 'self'"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root {
+  --bg: #0f1014; --card: #1a1b21; --card2: #22232b; --line: #2b2c35; --hover: #262731;
+  --text: #f1f2f4; --sub: #9b9da9; --faint: #6c6e7a;
+  --up: #f04452; --down: #3182f6; --accent: #3182f6; --ok: #2fbf71; --warn: #f5a524; --real: #f04452;
+  --r: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-size: 15px; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.up { color: var(--up); } .down { color: var(--down); } .mut { color: var(--sub); } .faint { color: var(--faint); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px 60px; }
+
+/* 상단 */
+header { position: sticky; top: 0; z-index: 10; background: rgba(15,16,20,.92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line); }
+.top { max-width: 980px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand { font-weight: 800; font-size: 19px; letter-spacing: -.3px; display: flex; align-items: center; gap: 8px; }
+.brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); box-shadow: 0 0 0 3px rgba(108,110,122,.18); }
+.brand .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(47,191,113,.2); animation: pulse 2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(47,191,113,.05); } }
+.seg { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin-left: auto; }
+.seg button { border: 0; background: none; padding: 7px 14px; border-radius: 9px; cursor: pointer; color: var(--sub); font-weight: 600; font-size: 14px; }
+.seg button.act { background: var(--card2); color: var(--text); }
+.seg button.act.real { background: rgba(240,68,82,.16); color: var(--real); }
+.sw { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.sw .lbl { font-weight: 700; font-size: 14px; }
+.sw .tg { width: 52px; height: 30px; border-radius: 15px; background: #3a3b45; position: relative; transition: .2s; }
+.sw .tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: .2s; }
+.sw.on .tg { background: var(--ok); } .sw.on .tg::after { left: 25px; }
+.sw.on.real .tg { background: var(--real); }
+.sw.dis { opacity: .45; }
+.statusline { max-width: 980px; margin: 0 auto; padding: 0 20px 10px; font-size: 13px; color: var(--sub); display: flex; gap: 14px; flex-wrap: wrap; }
+.spin { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--sub); border-top-color: transparent; border-radius: 50%; animation: sp 1s linear infinite; vertical-align: -1px; margin-right: 4px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* 카드 */
+.banner { margin-top: 16px; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+.banner.err { background: rgba(240,68,82,.12); color: #ff8a94; }
+.banner.warn { background: rgba(245,165,36,.12); color: #ffc46b; }
+.banner.info { background: rgba(49,130,246,.12); color: #8db8ff; }
+.hero { margin-top: 18px; background: var(--card); border-radius: var(--r); padding: 24px 26px; display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.hero .k { color: var(--sub); font-size: 14px; font-weight: 600; }
+.hero .big { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin: 6px 0 4px; }
+.hero .chg { font-size: 15px; font-weight: 600; }
+.hero .side { text-align: right; font-size: 14px; color: var(--sub); line-height: 1.9; }
+.hero .side b { color: var(--text); font-weight: 700; }
+.today { margin-top: 10px; background: var(--card); border-radius: var(--r); padding: 18px 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.today .k { color: var(--sub); font-size: 14px; font-weight: 600; }
+.today .v { font-size: 26px; font-weight: 800; letter-spacing: -.6px; margin: 4px 0 3px; }
+.today .s { color: var(--sub); font-size: 13px; line-height: 1.6; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.chip { background: var(--card); border-radius: 14px; padding: 14px 16px; }
+.chip .k { color: var(--sub); font-size: 13px; }
+.chips.mk { grid-template-columns: repeat(2, 1fr); }
+.chip .v { font-size: 17px; font-weight: 700; margin-top: 4px; }
+
+/* 탭 */
+.tabs { display: flex; gap: 4px; margin-top: 22px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { background: none; border: 0; padding: 12px 14px; color: var(--sub); font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button.act { color: var(--text); border-bottom-color: var(--text); }
+.tabs .cnt { font-size: 12px; color: var(--faint); margin-left: 3px; }
+.panel { margin-top: 14px; }
+.list { background: var(--card); border-radius: var(--r); overflow: hidden; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 15px 20px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row:hover { background: var(--hover); }
+.row .nm { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.row .r1 { text-align: right; font-weight: 700; font-size: 16px; }
+.row .s1 { color: var(--sub); font-size: 13px; }
+.row .r2 { text-align: right; font-size: 13px; font-weight: 600; }
+.badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+.b-brk { background: rgba(240,68,82,.14); color: #ff7b86; }
+.b-rot { background: rgba(49,130,246,.14); color: #78acff; }
+.b-oth { background: #2c2d36; color: var(--sub); }
+.b-buy { background: rgba(240,68,82,.16); color: var(--up); }
+.b-sell { background: rgba(49,130,246,.16); color: var(--down); }
+.empty { padding: 36px 20px; text-align: center; color: var(--sub); line-height: 1.7; }
+.note { color: var(--sub); font-size: 13px; line-height: 1.7; margin: 4px 2px 12px; }
+.sec-t { font-size: 13px; color: var(--sub); font-weight: 700; margin: 22px 4px 8px; }
+
+/* 오늘 일정 */
+.jobs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.job { background: var(--card); border-radius: 12px; padding: 12px; font-size: 13px; }
+.job .t { color: var(--sub); font-weight: 700; } .job .n { font-weight: 700; margin: 3px 0; font-size: 14px; }
+.job.done { box-shadow: inset 0 0 0 1px rgba(47,191,113,.35); }
+.job.done .t::after { content: " ✓"; color: var(--ok); }
+.job.missed { opacity: .5; }
+.job .i { color: var(--faint); font-size: 12px; min-height: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--sub); font-weight: 600; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+td { padding: 11px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+.list.tscroll { overflow-x: auto; }
+.tscroll table { min-width: 640px; }
+.tscroll td, .tscroll th { white-space: nowrap; }
+.tscroll td.mut { white-space: normal; min-width: 150px; }
+tr.day td { background: var(--card2); color: var(--sub); font-size: 13px; font-weight: 700; padding: 8px 14px; }
+.chip .s { color: var(--faint); font-size: 12px; margin-top: 2px; }
+
+/* 차트 */
+.chart { background: var(--card); border-radius: var(--r); padding: 18px 18px 10px; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--sub); margin: 0 4px 8px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+
+/* 기록 */
+.logs { background: var(--card); border-radius: var(--r); padding: 12px 16px; font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; line-height: 1.75; max-height: 560px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+.logs .e { color: #ff8a94; } .logs .w { color: #ffc46b; } .logs .o { color: #9fe0bb; }
+
+/* 설정 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { background: var(--card); border-radius: var(--r); padding: 18px 20px; }
+.card h3 { margin: 0 0 4px; font-size: 16px; }
+.card .st { font-size: 13px; color: var(--sub); margin-bottom: 12px; min-height: 18px; }
+.fld { margin-bottom: 10px; }
+.fld label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 5px; }
+.fld input { width: 100%; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; }
+.fld input:focus { border-color: var(--accent); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.btn { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; background: var(--card2); }
+.btn:hover { filter: brightness(1.15); }
+.btn.pri { background: var(--accent); color: #fff; }
+.btn.red { background: rgba(240,68,82,.16); color: var(--up); }
+.btn:disabled { opacity: .5; cursor: default; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; font-size: 14px; }
+.kv .k { color: var(--sub); }
+.msg { font-size: 13px; margin-top: 10px; min-height: 18px; line-height: 1.5; }
+.togrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+
+/* 확인 창 */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+.modal.show { display: flex; }
+.modal .box { background: var(--card); border-radius: 18px; padding: 24px; width: min(420px, 92vw); }
+.modal h3 { margin: 0 0 10px; }
+.modal p { color: var(--sub); line-height: 1.6; margin: 0 0 14px; font-size: 14px; }
+.toast { position: fixed; top: 88px; left: 50%; transform: translate(-50%, -10px); background: #f1f2f4; color: #121318; padding: 14px 20px; border-radius: 14px; font-size: 15px; font-weight: 600; line-height: 1.5; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 60; max-width: min(560px, 92vw); box-shadow: 0 10px 34px rgba(0,0,0,.5); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: #ff4d5a; color: #fff; }
+.card.hl { outline: 3px solid var(--accent); outline-offset: 3px; }
+.lost { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: var(--bg); z-index: 70; text-align: center; color: var(--sub); line-height: 1.8; padding: 20px; }
+.lost.show { display: flex; }
+/* 폰 앱 (보기 전용) — 조작 버튼은 숨김 */
+.view #seg, .view #sw .tg, .view [data-t=set], .view #p-set, .view .banner .btn { display: none !important; }
+.view .sw { cursor: default; }
+.view .cb-sw { display: none !important; }
+.unlock .box { max-width: 360px; width: 100%; }
+.unlock input { width: 100%; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; outline: none; text-align: center; letter-spacing: 1px; }
+#ph-qr svg { background: #fff; border-radius: 10px; display: block; }
+@media (max-width: 760px) {
+  .chips { grid-template-columns: repeat(2, 1fr); }
+  .jobs { grid-template-columns: repeat(3, 1fr); }
+  .grid2 { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; } .hero .side { text-align: left; }
+  .today { grid-template-columns: 1fr; padding: 16px 20px; }
+  .seg { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><span class="dot" id="dot"></span>똘이 자동매매</div>
+    <div class="seg" id="seg">
+      <button data-m="paper">가상 모의투자</button><button data-m="mock">모의투자</button><button data-m="real">실전</button>
+    </div>
+    <div class="sw" id="sw"><span class="lbl" id="swl">자동매매 꺼짐</span><div class="tg"></div></div>
+  </div>
+  <div class="statusline" id="sline"></div>
+</header>
+
+<div class="wrap">
+  <div id="banners"></div>
+  <div class="hero">
+    <div>
+      <div class="k" id="h-k">불러오는 중…</div>
+      <div class="big num" id="h-v">—</div>
+      <div class="chg num" id="h-c"></div>
+    </div>
+    <div class="side num" id="h-side"></div>
+  </div>
+  <div class="today" id="today-box" style="display:none">
+    <div><div class="k">오늘 계좌 변화</div><div class="v num" id="t-day">—</div><div class="s num" id="t-day-s"></div></div>
+    <div><div class="k">오늘 판 것 손익</div><div class="v num" id="t-real">—</div><div class="s num" id="t-real-s"></div></div>
+  </div>
+  <div class="chips mk">
+    <div class="chip"><div class="k" id="m-ks-k">코스피</div><div class="v num" id="m-ks">—</div><div class="s num" id="m-ks-s"></div></div>
+    <div class="chip"><div class="k" id="m-kq-k">코스닥</div><div class="v num" id="m-kq">—</div><div class="s num" id="m-kq-s"></div></div>
+  </div>
+  <div class="chips">
+    <div class="chip"><div class="k" id="c-eq-k">계좌 총평가 (증권사)</div><div class="v num" id="c-eq">—</div></div>
+    <div class="chip"><div class="k" id="c-cash-k">현금 (D+2 예수금)</div><div class="v num" id="c-cash">—</div></div>
+    <div class="chip"><div class="k">시장 노출 한도</div><div class="v num" id="c-cap">—</div></div>
+    <div class="chip"><div class="k">프로그램 보유</div><div class="v num" id="c-n">—</div></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-t="hold">보유<span class="cnt" id="n-hold"></span></button>
+    <button data-t="next">다음 주문<span class="cnt" id="n-next"></span></button>
+    <button data-t="today">오늘<span class="cnt" id="n-today"></span></button>
+    <button data-t="pnl">손익<span class="cnt" id="n-pnl"></span></button>
+    <button data-t="cb">종가베팅<span class="cnt" id="n-cb"></span></button>
+    <button data-t="nl">뉴스 기록<span class="cnt" id="n-nl"></span></button>
+    <button data-t="curve">수익 곡선</button>
+    <button data-t="log">기록</button>
+    <button data-t="set">설정</button>
+  </div>
+
+  <div class="panel" id="p-hold"></div>
+  <div class="panel" id="p-next"></div>
+  <div class="panel" id="p-today"></div>
+  <div class="panel" id="p-pnl"></div>
+  <div class="panel" id="p-cb"></div>
+  <div class="panel" id="p-nl"></div>
+  <div class="panel" id="p-curve"></div>
+  <div class="panel" id="p-log"></div>
+  <div class="panel" id="p-set">
+    <div class="sec-t">증권사 연결 — 한국투자증권 Open API</div>
+    <div class="note">키는 이 PC의 윈도우 계정으로 암호화해서 저장하고, 저장한 뒤에는 화면에 다시 안 보여. 계좌번호는 숫자 10자리(앞 8자리 + 뒤 2자리, 보통 -01).
+      처음 연결할 때 한국투자증권에서 접속 알림톡이 올 수 있어.</div>
+    <div class="grid2">
+      <div class="card" data-k="mock">
+        <h3>모의투자</h3><div class="st" id="ks-mock"></div>
+        <div class="fld"><label>앱키 (APP Key)</label><input autocomplete="off" spellcheck="false" data-f="appkey"></div>
+        <div class="fld"><label>앱시크릿 (APP Secret)</label><input type="password" autocomplete="new-password" data-f="appsecret"></div>
+        <div class="fld"><label>모의투자 계좌번호</label><input autocomplete="off" placeholder="12345678-01" data-f="account"></div>
+        <div class="btns"><button class="btn pri" data-a="save">저장</button><button class="btn" data-a="test">연결 시험</button></div>
+        <div class="msg" data-msg></div>
+      </div>
+      <div class="card" data-k="real">
+        <h3>실전</h3><div class="st" id="ks-real"></div>
+        <div class="fld"><label>앱키 (APP Key)</label><input autocomplete="off" spellcheck="false" data-f="appkey"></div>
+        <div class="fld"><label>앱시크릿 (APP Secret)</label><input type="password" autocomplete="new-password" data-f="appsecret"></div>
+        <div class="fld"><label>실전 계좌번호</label><input autocomplete="off" placeholder="12345678-01" data-f="account"></div>
+        <div class="btns"><button class="btn pri" data-a="save">저장</button><button class="btn" data-a="test">연결 시험</button></div>
+        <div class="msg" data-msg></div>
+      </div>
+    </div>
+
+    <div class="sec-t">거래소 공식 데이터 — KRX OPEN API (선택)</div>
+    <div class="card" id="krx-card">
+      <div class="st" id="ks-krx"></div>
+      <div class="note" style="margin:8px 0">키가 있으면 저녁 데이터 갱신 때 종목 목록·상장주식수를 거래소 공식 API로 받고 (지금 쓰는 FDR 목록은 KRX가 금지 공지한 비공식 경로라 막힐 수 있음),
+        전 거래일 데이터를 공식 값과 대조한다. KRX는 전날 데이터를 다음 영업일 08시에야 올려서 저녁 계산 자체는 계속 네이버 일봉으로 한다. 키가 없어도 똘이는 그대로 돈다.<br>
+        <b>키 받는 법</b>: openapi.krx.co.kr 회원가입·로그인 → 마이페이지 'API 인증키 신청' → '서비스 이용'에서 아래 4개를 각각 'API 이용신청' (기간 12개월):
+        유가증권 일별매매정보 · 코스닥 일별매매정보 · KOSPI 시리즈 일별시세정보 · KOSDAQ 시리즈 일별시세정보.
+        승인은 영업일 오전 9시쯤 일괄. 이용기간은 최대 1년이고 자동 갱신이 안 돼서, 만료 30일 전부터 마이페이지 → 이용현황에서 다시 신청해야 해.</div>
+      <div class="fld"><label>KRX 인증키</label><input type="password" autocomplete="new-password" spellcheck="false" id="krx-key"></div>
+      <div class="btns"><button class="btn pri" id="krx-save">저장</button><button class="btn" id="krx-test">연결 시험</button><button class="btn" id="krx-clear">지우기</button></div>
+      <div class="msg" id="krx-msg"></div>
+      <div class="mut" id="krx-last" style="font-size:13px;margin-top:8px"></div>
+    </div>
+
+    <div class="sec-t">폰 앱 — 핸드폰으로 보기 (보기 전용)</div>
+    <div class="card" id="ph-card">
+      <div class="st" id="ks-ph"></div>
+      <div class="note" style="margin:8px 0">똘이가 현황을 암호화해서 네 GitHub 저장소(ddori-view)에 올리고, 폰은 그 주소를 홈 화면 앱으로 띄워서 이 화면을 그대로 본다. 폰에선 보기만 되고 조작은 PC에서.
+        회사 PC로 들어오는 연결은 안 연다. 저장소는 공개지만 내용은 암호화돼서 암호 없이는 못 읽고, 암호는 이 PC와 폰에만 둔다 (QR로 열면 폰 브라우저 방문 기록에도 남음).
+        장중엔 1분 반, 그 밖엔 10분마다 같은 크기로 올려서 올린 시각·크기로 사고판 때가 안 드러난다 (PC가 켜져 있는 시간은 GitHub에 보임).
+        <b>이 GitHub 계정엔 다른 웹사이트(Pages)를 만들지 마</b> — 같은 주소(아이디.github.io)를 쓰는 다른 사이트는 폰에 저장된 열쇠를 읽을 수 있어. 폰 앱 전용 계정이 제일 좋아.<br>
+        <b>처음 한 번</b>: ① github.com 가입·로그인 → ② <a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=ddori-view" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">토큰 만들기 화면</a> 열기 (public_repo가 체크돼 있음)
+        → Expiration은 No expiration → 맨 아래 Generate token → 나온 토큰(ghp_로 시작) 복사 → ③ 아래 칸에 붙여넣고 저장 → 위에 뜨는 '마지막 한 단계'(GitHub Pages 켜기)대로 하기
+        → ④ '폰 연결 QR'을 폰 카메라로 찍기 → ⑤ 폰에서 열리면 공유 → '홈 화면에 추가'. 아이폰은 홈 화면 앱을 처음 열 때 QR 옆 암호를 한 번 넣어야 해.</div>
+      <div class="fld"><label>GitHub 토큰</label><input type="password" autocomplete="new-password" spellcheck="false" id="ph-token"></div>
+      <div class="btns"><button class="btn pri" id="ph-save">저장하고 폰 화면 만들기</button><button class="btn" id="ph-qr-b">폰 연결 QR</button><button class="btn" id="ph-push">지금 올리기</button><button class="btn" id="ph-clear">끄기</button></div>
+      <div class="msg" id="ph-msg"></div>
+      <div id="ph-qr" style="display:none;margin-top:12px"></div>
+    </div>
+
+    <div class="sec-t">실행</div>
+    <div class="card">
+      <div class="togrow"><div><b>윈도우 켤 때 자동으로 실행</b><div class="mut" style="font-size:13px">PC를 켜면 창 없이 뒤에서 켜진다. 장 시간(8:15~15:35)에 PC가 켜져 있어야 주문·손절이 돌아간다.</div></div>
+        <div class="sw" id="sw-start"><div class="tg"></div></div></div>
+      <div class="togrow" style="margin-top:12px"><div><b>꺼지면 자동으로 다시 켜기</b><div class="mut" style="font-size:13px">3분마다 확인해서 똘이가 갑자기 꺼져 있으면 다시 켠다 (방금 꺼진 것만).
+        '프로그램 종료'로 직접 끈 건 안 켜고, PC를 껐다 켠 뒤엔 위의 '윈도우 켤 때 자동 실행'을 따른다.</div></div>
+        <div class="sw" id="sw-watch"><div class="tg"></div></div></div>
+      <div class="btns" style="margin-top:14px">
+        <button class="btn" id="b-plan">지금 데이터 갱신·계획 계산</button>
+        <button class="btn red" id="b-panic">긴급 정지 (끄고 미체결 취소)</button>
+        <button class="btn" id="b-quit">프로그램 종료</button>
+      </div>
+      <div class="msg" id="m-run"></div>
+    </div>
+
+    <div class="sec-t">모델 (config.json)</div>
+    <div class="card"><div class="kv num" id="cfg"></div></div>
+
+    <div class="sec-t">어떻게 도나</div>
+    <div class="card note" style="margin:0">
+      매일 밤 20:30 그날 확정 데이터로 모델(가상 계좌, 원금은 설정의 capital)이 내일 보유할 종목·수량을 정한다 → 다음 날
+      08:45 장전 동시호가에 매도는 시장가, 매수는 전일 종가 +5% 지정가로 낸다 → 09:02 시가에 못 산 건 현재가 +2%로 다시 →
+      장중 1분마다 돌파 종목 손절가(-7%, +14% 넘으면 본전) 감시 → 15:35 정산.<br>
+      이 프로그램이 산 수량만 사고팔고, 계좌에 원래 있던 다른 종목은 절대 안 건드린다.
+      실전 전에 모의투자로 며칠 돌려서 주문이 제대로 나가는지 먼저 확인할 것.
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="box">
+  <h3 id="md-t"></h3><p id="md-p"></p>
+  <div class="fld" id="md-f"><input id="md-i" autocomplete="off"></div>
+  <div class="btns" style="justify-content:flex-end"><button class="btn" id="md-no">취소</button><button class="btn pri" id="md-yes">확인</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<div class="lost" id="lost"><div><b style="color:var(--text);font-size:17px" id="lost-t">프로그램과 연결이 끊겼어</b><br><span id="lost-m"></span><br><span id="lost-h">run_auto.bat 을 다시 실행하면 화면이 새로 열린다.</span></div></div>
+<div class="lost unlock" id="unlock"><div class="box"><b style="color:var(--text);font-size:17px">똘이 폰 화면</b><br>
+  <span id="ul-m">PC 똘이 설정 탭의 '폰 연결 QR'을 폰 카메라로 찍거나, 거기 나온 암호를 넣어.</span>
+  <div style="margin:14px 0 10px"><input id="ul-i" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="abcd-efgh-jkmn-pqrs-tuvw"></div>
+  <button class="btn pri" id="ul-go" style="width:100%">열기</button></div></div>
+<script>window.DDORI_VIEW={"owner": "kangjong2-ai", "repo": "ddori-view", "salt": "QnDTgdFYxjAURBvTXh+Hxg==", "iters": 210000, "api": "https://api.github.com", "raw": "https://raw.githubusercontent.com"};</script>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const VIEW = window.DDORI_VIEW || null;   // 폰 앱 (보기 전용): PC 똘이가 GitHub에 올린 암호화 현황을 풀어서 같은 화면으로 본다
+if (VIEW) document.documentElement.classList.add("view");
+let TOKEN = "";
+const sharedToken = () => { try { return localStorage.getItem("kkt") || ""; } catch (e) { return ""; } };   // 탭끼리 공유
+try { TOKEN = sessionStorage.getItem("kkt") || sharedToken(); } catch (e) {}
+function takeToken() {
+  const hm = location.hash.match(/t=([A-Za-z0-9_\-]+)/);
+  if (!hm) return false;
+  TOKEN = hm[1]; try { sessionStorage.setItem("kkt", TOKEN); localStorage.setItem("kkt", TOKEN); } catch (e) {}
+  history.replaceState(null, "", location.pathname);
+  return true;
+}
+if (!VIEW) takeToken();
+window.addEventListener("hashchange", () => {
+  if (VIEW) { if (vTakeHash()) viewRefresh(true); return; }        // 폰: QR을 다시 찍어 새 암호로 열린 경우
+  if (takeToken()) { fails = 0; refresh(); }                         // 프로그램을 다시 켜서 새 토큰으로 열린 경우
+});
+
+// ---- 폰 앱: GitHub에서 받아 풀기 ----
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64e = a => { let s = ""; a.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const VK = VIEW ? "ddori-k-" + VIEW.salt : "", VP = "ddori-pp", VR = "ddori-reload";
+const STANDALONE = !!VIEW && (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches);
+let VKEY = null, VNEW = false, VGEN = 0, VERR = "", VSRC = "", VPASS = "", VVER = "", vRun = null, vAgain = false, vApiUntil = 0, vNoStore = false;
+const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
+function vPend(p) { VPASS = p || ""; ss(VP, p || null); }           // 확인 전 암호: 이 탭 메모리 + (새로고침 대비) 탭 저장소
+function vTakeHash() {                // QR 주소의 #k=암호 → 주소창에선 지우고, 맞는 걸 확인한 뒤에야 저장
+  const m = location.hash.match(/k=([A-Za-z0-9\-]+)/);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname);
+  vPend(m[1]); VKEY = null; VGEN++;
+  return true;
+}
+if (VIEW) { vTakeHash(); if (location.search) history.replaceState(null, "", location.pathname + location.hash); }
+async function vSetPass(pw) {
+  const p = String(pw).replace(/[\s-]/g, "").toLowerCase();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveBits"]);
+  VKEY = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b64d(VIEW.salt), iterations: VIEW.iters }, base, 256));
+  VNEW = true;
+}
+async function vLoadKey() {
+  const pp = VPASS || ss(VP);
+  if (pp) return vSetPass(pp);
+  try { const k = localStorage.getItem(VK); if (k) { VKEY = b64d(k); VNEW = false; } } catch (e) {}
+}
+async function vGet(url, opt) {        // 12초 안에 안 오면 포기 (멈춘 요청 때문에 화면이 안 바뀌는 일 없게)
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+  try { return await fetch(url, Object.assign({ cache: "no-cache", signal: ac.signal }, opt)); }
+  catch (e) { throw new Error(e.name === "AbortError" ? "GitHub 응답이 너무 늦음" : "인터넷 연결 확인"); }
+  finally { clearTimeout(t); }
+}
+async function vFetch() {
+  const o = encodeURIComponent(VIEW.owner), r = encodeURIComponent(VIEW.repo);
+  if (Date.now() >= vApiUntil) {                                      // 바로 최신 (한 시간에 60번까지)
+    try {
+      const res = await vGet(`${VIEW.api}/repos/${o}/${r}/contents/s.json?ref=data`, { headers: { Accept: "application/vnd.github.raw+json" } });
+      if (res.ok) { const t = await res.text(); VSRC = "api"; return t; }
+      if ((res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0")
+        vApiUntil = (+res.headers.get("x-ratelimit-reset") || Date.now() / 1000 + 600) * 1000;   // 한도 찰 때까지 이쪽은 쉼
+    } catch (e) {}
+  }
+  const res = await vGet(`${VIEW.raw}/${o}/${r}/data/s.json`);       // 막히면 이쪽 (최대 5분 늦음)
+  if (!res.ok) throw new Error(res.status === 404 ? "아직 올라온 자료가 없어 — PC 똘이가 켜져 있는지 확인" : `GitHub에서 못 받음 (HTTP ${res.status})`);
+  const t = await res.text(); VSRC = "raw"; return t;
+}
+async function vOpen(text) {
+  if (typeof DecompressionStream === "undefined") throw new Error("폰 브라우저가 오래돼서 못 엶 (아이폰 iOS 16.4 / 크롬 80 이상 필요)");
+  const env = JSON.parse(text);
+  if (env.kid && env.kid !== VIEW.salt) { const er = new Error("PC에서 폰 앱 암호를 새로 만들었어 — 새 화면을 받는 중 (1~2분)"); er.kid = true; throw er; }
+  const key = await crypto.subtle.importKey("raw", VKEY, "AES-GCM", false, ["decrypt"]);
+  let pt;
+  try { pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(env.iv), additionalData: new TextEncoder().encode("ddori1") }, key, b64d(env.ct))); }
+  catch (e) { const er = new Error("암호가 안 맞아"); er.badKey = true; throw er; }
+  if ((env.v || 1) >= 2) pt = pt.subarray(4, 4 + (((pt[0] << 24) | (pt[1] << 16) | (pt[2] << 8) | pt[3]) >>> 0));   // 크기 맞춤용 채움 빼기
+  return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+}
+function vReload(key) {                // 새 화면 받기 (같은 이유로는 1분에 한 번만)
+  if (Date.now() - +(ss(key) || 0) < 60000) return false;
+  ss(key, String(Date.now()));
+  location.replace(location.pathname + "?r=" + Date.now());
+  return true;
+}
+function showUnlock(msg) {
+  $("#ul-m").textContent = msg || (STANDALONE
+    ? "처음 한 번은 PC 똘이 설정 탭의 '폰 연결 QR' 옆에 나온 암호를 여기 넣어 (홈 화면 앱은 QR로는 안 열려)."
+    : "PC 똘이 설정 탭의 '폰 연결 QR'을 폰 카메라로 찍거나, 거기 나온 암호를 넣어.");
+  $("#unlock").classList.add("show");
+}
+function viewRefresh(again) {          // 받는 중에 또 부르면: 새 암호·버튼이면 끝난 뒤 한 번 더, 주기 새로고침이면 그냥 합침
+  if (vRun) { if (again) vAgain = true; return vRun; }
+  vRun = (async () => {
+    try { do { vAgain = false; try { await viewOnce(); } catch (e) { VERR = e.message; if (S) render(); } } while (vAgain); }
+    finally { vRun = null; }
+  })();
+  return vRun;
+}
+async function viewOnce() {
+  const gen = VGEN;
+  if (S) render();                                                    // 받기 전에 '몇 분 전'·오래됨 표시부터 지금 시각으로
+  if (!VKEY) await vLoadKey();
+  if (gen !== VGEN) { vAgain = true; return; }                        // 그새 새 암호가 들어옴 → 그걸로 다시
+  if (!VKEY) { showUnlock(); return; }
+  const fresh = VNEW;
+  let data;
+  try { data = await vOpen(await vFetch()); }
+  catch (e) {
+    if (gen !== VGEN) { vAgain = true; return; }
+    if (e.kid) { VERR = e.message; if (S) render(); else showUnlock(e.message); vReload(VR); return; }
+    if (e.badKey) {
+      VKEY = null; vPend("");
+      if (!fresh) try { localStorage.removeItem(VK); } catch (x) {}
+      showUnlock("암호가 안 맞아 — PC 똘이 설정 탭의 '폰 연결 QR' 옆 암호를 다시 넣어."); return;
+    }
+    VERR = e.message;
+    if (S) render();
+    else { $("#lost-t").textContent = "똘이 자료를 못 받았어"; $("#lost-m").textContent = e.message; $("#lost-h").textContent = "인터넷 연결을 확인하고 앱을 다시 열어봐."; $("#lost").classList.add("show"); }
+    return;
+  }
+  if (gen !== VGEN) { vAgain = true; return; }
+  if (fresh) {                                                        // 맞는 걸 확인한 뒤에 저장
+    try { localStorage.setItem(VK, b64e(VKEY)); vNoStore = false; } catch (x) { vNoStore = true; }
+    vPend(""); VNEW = false;
+  }
+  ss(VR, null);
+  if (VVER && data.version && data.version !== VVER && vReload("ddori-vreload")) return;   // PC 똘이가 새 버전 → 화면도 새로
+  VVER = VVER || data.version || "";
+  if (S && S.ts && data.ts && data.ts < S.ts) { VERR = "받은 사본이 지금 보는 것보다 오래돼서 넘김"; render(); return; }   // 느린 길(raw) 사본으로 거꾸로 가지 않게
+  S = data; VERR = vNoStore ? "이 브라우저가 사이트 저장을 막아서 앱을 다시 열면 암호를 또 넣어야 해" : "";
+  $("#unlock").classList.remove("show"); $("#lost").classList.remove("show");
+  render();
+}
+$("#ul-go").onclick = async () => {
+  const v = $("#ul-i").value.trim();
+  if (!v) return;
+  $("#ul-go").disabled = true; $("#ul-m").textContent = "여는 중…";
+  try { vPend(v); VKEY = null; VGEN++; $("#ul-i").value = ""; await viewRefresh(true); }
+  catch (e) { $("#ul-m").textContent = "못 열었어: " + e.message; }
+  finally { $("#ul-go").disabled = false; }
+};
+const ago = sec => sec < 90 ? `${Math.max(0, Math.round(sec))}초` : sec < 5400 ? `${Math.round(sec / 60)}분` : sec < 172800 ? `${Math.round(sec / 3600)}시간` : `${Math.round(sec / 86400)}일`;
+
+async function api(path, body) {
+  const opt = body === undefined ? { headers: { "X-Token": TOKEN } }
+    : { method: "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({ error: "HTTP " + r.status }));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const won = n => (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString("ko-KR") + "원";
+const num = n => (n == null || isNaN(n)) ? "—" : Math.round(n).toLocaleString("ko-KR");
+const pct = (x, d = 2) => (x == null || isNaN(x)) ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const cls = x => x > 0 ? "up" : x < 0 ? "down" : "mut";
+const signed = n => (n > 0 ? "+" : "") + Math.round(n).toLocaleString("ko-KR") + "원";
+// 패널을 다시 그려도 옆으로 밀어둔 표 위치는 그대로 (2.5초마다 새로 그림)
+function setPanel(sel, html) {
+  const el = $(sel), old = [...el.querySelectorAll(".tscroll")].map(e => e.scrollLeft);
+  el.innerHTML = html;
+  [...el.querySelectorAll(".tscroll")].forEach((e, i) => { if (old[i]) e.scrollLeft = old[i]; });
+}
+function toast(m, kind) {
+  const t = $("#toast"); t.textContent = m; t.className = "toast show" + (kind === "err" ? " err" : "");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), kind === "err" ? 6000 : 3500);
+}
+
+function ask(title, text, needWord) {
+  return new Promise(res => {
+    $("#md-t").textContent = title; $("#md-p").textContent = text;
+    $("#md-f").style.display = needWord ? "" : "none"; $("#md-i").value = ""; $("#md-i").placeholder = needWord ? `'${needWord}' 입력` : "";
+    $("#modal").classList.add("show"); if (needWord) setTimeout(() => $("#md-i").focus(), 50);
+    const done = v => { $("#modal").classList.remove("show"); $("#md-yes").onclick = $("#md-no").onclick = null; res(v); };
+    $("#md-no").onclick = () => done(null);
+    $("#md-yes").onclick = () => done(needWord ? $("#md-i").value.trim() : true);
+  });
+}
+
+// 안내 창 (go 버튼을 누르면 true)
+function guide(title, text, go) {
+  return new Promise(res => {
+    const yes = $("#md-yes"), no = $("#md-no");
+    $("#md-t").textContent = title; $("#md-p").textContent = text; $("#md-f").style.display = "none";
+    yes.textContent = go || "확인"; no.textContent = "닫기"; no.style.display = go ? "" : "none";
+    $("#modal").classList.add("show");
+    const done = v => { $("#modal").classList.remove("show"); yes.onclick = no.onclick = null;
+      yes.textContent = "확인"; no.textContent = "취소"; no.style.display = ""; res(v); };
+    no.onclick = () => done(false); yes.onclick = () => done(true);
+  });
+}
+
+// 설정 탭의 키 입력 칸으로 데려가기
+function goKeys(mode) {
+  setTab("set");
+  const card = document.querySelector(`.card[data-k="${mode}"]`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("hl"); setTimeout(() => card.classList.remove("hl"), 2600);
+  const f = card.querySelector("[data-f=appkey]"); if (f) setTimeout(() => f.focus({ preventScroll: true }), 450);
+}
+
+let S = null, TAB = "hold";
+try { TAB = localStorage.getItem("kkt-tab") || "hold"; } catch (e) {}
+function setTab(t) {
+  if (VIEW && t === "set") t = "hold";
+  TAB = t; try { localStorage.setItem("kkt-tab", t); } catch (e) {}
+  $$("#tabs button").forEach(b => b.classList.toggle("act", b.dataset.t === t));
+  $$(".panel").forEach(p => p.style.display = p.id === "p-" + t ? "" : "none");
+  if (S) render();
+}
+$$("#tabs button").forEach(b => b.onclick = () => setTab(b.dataset.t));
+
+let fails = 0, PAGE_VER = "";
+async function refresh() {
+  if (VIEW) return viewRefresh();
+  if (!TOKEN) TOKEN = sharedToken();
+  if (!TOKEN) { $("#lost-m").textContent = "접속 토큰이 없음"; $("#lost").classList.add("show"); return; }
+  try {
+    S = await api("/api/status"); fails = 0; $("#lost").classList.remove("show");
+    if (!PAGE_VER) PAGE_VER = S.version;
+    else if (S.version !== PAGE_VER) { location.reload(); return; }   // 프로그램이 새 버전으로 다시 켜짐 → 화면도 새로
+    render();
+  } catch (e) {
+    const t = sharedToken();                                        // 다른 탭이 새 토큰으로 열렸으면 그걸로 다시 붙기
+    if (t && t !== TOKEN) { TOKEN = t; fails = 0; return refresh(); }
+    if (++fails >= 3) { $("#lost-m").textContent = e.message; $("#lost").classList.add("show"); }
+  }
+}
+
+function render() {
+  const s = S, live = s.live;
+  // 상단
+  $$("#seg button").forEach(b => { b.classList.toggle("act", b.dataset.m === s.mode); b.classList.toggle("real", b.dataset.m === "real"); });
+  const sw = $("#sw");
+  sw.classList.toggle("on", s.enabled); sw.classList.toggle("real", s.mode === "real"); sw.classList.toggle("dis", s.mode === "preview");
+  $("#swl").textContent = s.mode === "preview" ? "미리보기 (주문 안 함)" : s.enabled ? `자동매매 켜짐 · ${s.mode_name}` : `자동매매 꺼짐 · ${s.mode_name}`;
+  $("#dot").classList.toggle("on", s.enabled);
+  const nj = s.next_job || [];
+  const parts = [];
+  if (s.busy) parts.push(`<span><span class="spin"></span>${esc(s.busy)}</span>`);
+  parts.push(`<span>다음: <b style="color:var(--text)">${esc(nj[0] || "")}</b>${nj[1] ? " " + esc(nj[1]) : ""}</span>`);
+  if (s.model && s.model.data_date) parts.push(`<span>계획: ${esc(s.model.data_date)} 종가 기준</span>`);
+  if (s.account && s.account.at) parts.push(`<span>잔고 확인 ${esc(s.account.at)}</span>`);
+  const age = VIEW && s.ts ? Date.now() / 1000 - s.ts : 0;
+  parts.push(VIEW ? `<span class="faint">PC 기준 ${esc(s.now.slice(5, 16))} (${ago(age)} 전)</span>` : `<span class="faint">${esc(s.now.slice(11, 16))}</span>`);
+  $("#sline").innerHTML = parts.join("");
+  // 알림
+  const bn = [];
+  const due = s.next_by || (s.ts ? s.ts + (s.stale_after || 2700) : 0);          // PC가 '다음 자료는 늦어도 이때' 라고 적어 보냄
+  if (VIEW && due && Date.now() / 1000 > due + (VSRC === "raw" ? 450 : 150)) bn.push(`<div class="banner err">PC 똘이 자료가 ${ago(age)} 전 거야 — 제때 새 자료가 안 왔어. PC가 꺼졌거나 똘이가 멈췄거나 인터넷이 끊겼을 수 있어</div>`);
+  if (VIEW && VERR) bn.push(`<div class="banner warn">새 자료를 못 받음 — ${esc(VERR)} (마지막으로 받은 걸 보여주는 중)</div>`);
+  if (s.state_error) bn.push(`<div class="banner err"><b>자동매매 멈춤</b> — ${esc(s.state_error)}</div>`);
+  if ((s.past_open || []).length) bn.push(`<div class="banner warn">지난 날(${esc(s.past_open.join(", "))}) 주문 체결 확인이 아직 안 끝나서 새 주문을 멈춤 (손절 감시는 계속, 1분마다 다시 확인).
+    계속 안 풀리면 증권사 앱에서 그날 이 프로그램 주문이 어떻게 됐는지 확인한 뒤 <button class="btn" style="padding:4px 10px;margin-left:6px" onclick="ackPast()">확인 완료</button></div>`);
+  if (s.notice) bn.push(`<div class="banner err">${esc(s.notice)}</div>`);
+  for (const [code, c] of Object.entries(s.ca || {})) bn.push(`<div class="banner warn">${esc(code)}: 권리락·액면분할 등으로 기준가가 바뀜 (${esc(c.since)}) — 새 주식이 들어올 때까지 이 종목은 자동 매매 보류, 손절가는 같은 비율로 고쳐서 계속 감시</div>`);
+  if (s.last_error) bn.push(`<div class="banner err">최근 오류: ${esc(s.last_error)}</div>`);
+  if (s.bal_err) bn.push(`<div class="banner warn">${esc(s.bal_err)}</div>`);
+  if ((s.closebet || {}).broken) bn.push(`<div class="banner err">${esc(s.closebet.broken)}</div>`);
+  if (s.mode === "preview") bn.push(`<div class="banner info">미리보기 모드 — 주문 없이 모델이 뭘 할지만 보여줘. 위에서 '가상 모의투자'를 고르면 키 없이 바로 가상 계좌로 사고판다.</div>`);
+  else if (!s.enabled) bn.push(`<div class="banner warn">${esc(s.mode_name)} ${s.mode === "paper" ? "준비됨" : "연결됨"} · 자동매매가 꺼져 있어서 주문은 안 나감. ${VIEW ? "PC 똘이 화면에서 켜야 해." : "오른쪽 위 스위치로 켜."}</div>`);
+  if (s.mode === "paper") bn.push(`<div class="banner info">가상 모의투자 — 진짜 돈·증권사 없이 네이버 실시간 시세로 가상 계좌${s.paper && s.paper.start_cash ? `(시작 ${won(s.paper.start_cash)})` : ""}에서 사고판다. 실제 주문은 안 나감.</div>`);
+  if (s.mode === "real" && s.enabled) bn.push(`<div class="banner err">실전 자동매매 중 — 실제 돈으로 주문이 나간다.</div>`);
+  if (!s.has_plan) bn.push(s.no_data
+    ? `<div class="banner err">시세 데이터가 없어서 계획을 못 만든다 — setup.bat 을 끝까지(10~20분) 실행한 다음, 설정 탭의 '지금 데이터 갱신·계획 계산'을 누를 것</div>`
+    : `<div class="banner info">아직 계획이 없음 — 처음엔 1~2분 걸려.</div>`);
+  (s.warnings || []).slice(0, 3).forEach(w => bn.push(`<div class="banner warn">${esc(w)}</div>`));
+  $("#banners").innerHTML = bn.join("");
+  // 큰 숫자
+  const m = s.model || {}, cap = m.capital || 0;
+  if (s.program) {
+    const p = s.program, ret = p.start ? p.equity / p.start - 1 : null;
+    $("#h-k").textContent = `자동매매 몫 (${s.mode_name}, 원금 ${num(p.start)}원 · ${p.since}~)`;
+    $("#h-v").textContent = won(p.equity);
+    const d = p.prev ? p.equity - p.prev : null, pt = (s.pnl || {}).today || {};
+    $("#h-c").innerHTML = `<span class="${cls(ret)}">누적 ${signed(p.equity - p.start)} (${pct(ret)})</span> <span class="faint">· 수수료·세금 추정 ${num(p.fees)}원 포함</span>`
+      + (p.cb == null ? "" : `<br><span class="faint">추세추종 <b class="${cls(p.trend - p.start)}">${signed(p.trend - p.start)}</b> · 종가베팅 <b class="${cls(p.cb)}">${signed(p.cb)}</b></span>`);
+    // 오늘 손익 (따로): 판 것(실현) / 계좌 변화(보유 평가 포함)
+    $("#today-box").style.display = "";
+    const tr_ = $("#t-real"), pend = (s.pnl || {}).pending || 0;
+    // 같은 계좌로 굴리는 종가베팅이 오늘 다 판 것도 더한다
+    const cbT = p.cb == null ? [] : ((s.closebet || {}).trades || []).filter(t => !t.sep && t.sell_date === s.now.slice(0, 10));
+    const cbS = cbT.reduce((a, t) => a + t.pnl, 0), sum_ = (pt.n ? pt.net : 0) + cbS;
+    tr_.className = "v num " + (pt.n || cbT.length ? cls(sum_) : "mut");
+    tr_.textContent = pt.n || cbT.length ? signed(sum_) : pend ? "—" : "0원";
+    const part = (n, v, c) => n ? `<span class="${c}">${n}건 ${signed(v)}</span>` : `<span class="faint">0건</span>`;
+    const later = pend ? `판 것 ${pend}건은 손익 계산 전 (체결가 확인 중이거나 산 가격 모름 — '오늘' 탭)` : "";
+    $("#t-real-s").innerHTML = (cbT.length ? `종가베팅 <span class="${cls(cbS)}">${signed(cbS)}</span> 포함<br>` : "") + (!pt.n ? (later || (cbT.length ? "추세추종은 오늘 판 것 없음" : "오늘 판 것 없음"))
+      : (pt.win_n == null ? `${pt.n}건`                                       // 옛 버전 응답 (이익·손실 나눔 없음)
+        : `이익 ${part(pt.win_n, pt.win, "up")} · 손실 ${part(pt.loss_n, pt.loss, "down")}`
+          + (pt.n > pt.win_n + pt.loss_n ? ` · 본전 ${pt.n - pt.win_n - pt.loss_n}건` : ""))
+        + (later ? `<br>${later}` : ""));
+    const td_ = $("#t-day");
+    td_.className = "v num " + (d == null ? "mut" : cls(d));
+    td_.textContent = d == null ? "—" : `${signed(d)} (${pct(d / p.prev)})`;
+    $("#t-day-s").textContent = d == null ? "어제 마감 기록이 생기면 보여" : "어제 마감 대비 · 들고 있는 종목 값 변화까지";
+  } else {
+    $("#today-box").style.display = "none";
+    const ret = cap && m.equity ? m.equity / cap - 1 : null;
+    $("#h-k").textContent = `모델 (가상 계좌, 원금 ${num(cap)}원 · ${m.start_date || ""}~)`;
+    $("#h-v").textContent = won(m.equity);
+    const d = m.prev ? m.equity - m.prev : null;
+    $("#h-c").innerHTML = (d != null ? `<span class="${cls(d)}">전날 대비 ${signed(d)} (${pct(d / m.prev)})</span> · ` : "") +
+      `<span class="${cls(ret)}">누적 ${pct(ret)}</span>` + (live ? ` <span class="faint">· 첫 체결이 나면 자동매매 몫이 따로 계산돼</span>` : "");
+  }
+  const mret = cap && m.equity ? m.equity / cap - 1 : null;
+  $("#h-side").innerHTML = `모델 <b class="${cls(mret)}">${pct(mret)}</b><br>코스피 <b class="${cls(m.kospi_ret)}">${pct(m.kospi_ret)}</b>` +
+    `<br><span class="faint">${esc(m.start_date || "")} 이후</span>`;
+  $("#c-eq-k").textContent = s.mode === "paper" ? "가상 계좌 총평가" : "계좌 총평가 (증권사)";
+  $("#c-cash-k").textContent = s.mode === "paper" ? "주문 가능 현금 (가상)" : "현금 (D+2 예수금)";
+  $("#c-eq").textContent = s.account ? won(s.account.equity) : "—";
+  $("#c-cash").textContent = s.account ? won(s.account.cash) : "—";
+  const ov = (s.account || {}).overlay;
+  if (ov && s.mode === "paper") $("#c-cash-k").textContent = `주문 가능 현금 (종가베팅 ${won(ov.value)} 나가 있음)`;
+  const capTxt = i => `${Math.round(s.cap5[i] * 100)}%` + ((s.maginot || [])[i] ? " (마지노선)" : "");
+  $("#c-cap").textContent = s.cap5 ? `코스피 ${capTxt(0)} · 코스닥 ${capTxt(1)}` : "—";
+  const mk = s.market || {};
+  [["KOSPI", "ks", 0, "코스피"], ["KOSDAQ", "kq", 1, "코스닥"]].forEach(([cd, id, i, nm]) => {
+    const x = mk[cd];
+    $(`#m-${id}-k`).textContent = x ? `${nm} · ${x.state || ""} ${(mk.at || "").slice(0, 5)}` : nm;
+    $(`#m-${id}`).innerHTML = x ? `<span class="${cls(x.pct)}">${x.value.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : "—";
+    $(`#m-${id}-s`).innerHTML = (x ? `<span class="${cls(x.pct)}">${x.chg > 0 ? "+" : ""}${x.chg.toFixed(2)} (${pct(x.pct)})</span>` : "")
+      + (s.cap5 ? `${x ? " · " : ""}똘이 노출 한도 ${capTxt(i)}` : "");
+  });
+  const mine = (s.holdings || []).filter(h => h.mine > 0);
+  $("#c-n").textContent = `${mine.length}종목 · ${won(mine.reduce((a, h) => a + h.value, 0))}`;
+  $("#n-hold").textContent = mine.length || "";
+  const nx = (s.next_orders || []).filter(o => !o.error);
+  $("#n-next").textContent = nx.length || "";
+  $("#n-today").textContent = (s.orders || []).length || "";
+  $("#n-pnl").textContent = ((((s.pnl || {}).today || {}).n || 0) + ((s.pnl || {}).pending || 0)) || "";
+  // 탭 내용
+  const cb = s.closebet || {};
+  $("#n-cb").textContent = cb.order ? "주문" : cb.pos ? "보유" : "";
+  const nlv = s.newslog || {};
+  $("#n-nl").textContent = nlv.today_linked ? num(nlv.today_linked) : "";
+  ({ hold: rHold, next: rNext, today: rToday, pnl: rPnl, cb: rCb, nl: rNl, curve: rCurve, log: rLog, set: rSet }[TAB] || rHold)();
+}
+
+function rHold() {
+  const s = S, rows = s.holdings || [];
+  const mine = rows.filter(h => h.mine > 0), other = rows.filter(h => h.mine <= 0 || h.other > 0);
+  let h = "";
+  if (!s.live) h += `<div class="note">미리보기: 모델(가상 계좌)이 ${esc(s.model.data_date || "")} 종가 기준으로 들고 갈 종목. 가격은 그날 종가.</div>`;
+  const notStarted = s.has_plan && !s.model.started;
+  if (!mine.length) h += `<div class="list"><div class="empty">${notStarted ? `가상 계좌 시작일(${esc(s.model.start_date)}) 장 마감 데이터가 들어오면 첫 계획이 나와 (평일 20:30 이후).`
+    : s.live ? "아직 이 프로그램이 산 종목이 없어.<br>자동매매를 켜두면 다음 장 시작 때 계획대로 산다." : "모델 보유 종목이 없음 (시장 노출 한도가 낮거나 아직 신호 없음)"}</div></div>`;
+  else h += `<div class="list">` + mine.map(r => {
+    const tags = (r.brk ? `<span class="badge b-brk">돌파 ${num(r.brk)}</span>` : "") + (r.rot ? `<span class="badge b-rot">순환 ${num(r.rot)}</span>` : "")
+      + ((s.ca || {})[r.code] ? `<span class="badge b-oth">권리락 보류</span>` : "")
+      + ((s.override || {})[r.code] ? `<span class="badge b-oth">직접 매도함 · 재매수 안 함</span>` : "");
+    const stop = r.brk && r.stop ? ` · 손절가 ${num(r.stop)}${r.be ? " (본전)" : ""}` : "";
+    return `<div class="row"><div class="nm">${esc(r.name)} ${tags}</div><div class="r1 num">${won(r.value)}</div>
+      <div class="s1 num">${esc(r.code)} · ${num(r.mine)}주${r.avg ? ` · ${s.live ? "평균" : "매수가"} ${num(r.avg)}` : ""}${r.new ? ` · <span style="color:var(--text)">${r.new === r.mine ? "" : num(r.new) + "주 "}다음 장 시가에 매수 예정</span>` : ""} · ${s.live ? "현재" : "종가"} ${num(r.price)}${stop}</div>
+      <div class="r2 num ${cls(r.pl)}">${r.pl != null ? signed((r.price - r.avg) * (r.mine - (r.new || 0))) + " · " : ""}${pct(r.pl)}</div></div>`;
+  }).join("") + `</div>`;
+  const oth = other.filter(r => r.other > 0);
+  if (s.live && oth.length) {
+    h += `<div class="sec-t">계좌에 원래 있던 종목 — 프로그램이 안 건드림</div><div class="list">` + oth.map(r =>
+      `<div class="row"><div class="nm">${esc(r.name)} <span class="badge b-oth">직접 보유</span></div><div class="r1 num">${won(r.other * r.price)}</div>
+       <div class="s1 num">${esc(r.code)} · ${num(r.other)}주</div><div class="r2"></div></div>`).join("") + `</div>`;
+  }
+  $("#p-hold").innerHTML = h;
+}
+
+function rNext() {
+  const s = S, rows = s.next_orders || [];
+  let h = `<div class="note">${s.enabled ? "자동매매가 켜져 있어서" : "자동매매를 켜두면"} 다음 장에 이렇게 주문한다 (${esc(s.model.data_date || "")} 종가 기준 계획).
+    매도는 08:45 장전 시장가, 매수는 전일 종가 +5% 지정가 → 시가에 못 사면 09:02에 현재가 +2%로 다시.</div>`;
+  if (rows.length && rows[0].error) h += `<div class="banner err">${esc(rows[0].error)}</div>`;
+  else if (!rows.length) h += `<div class="list"><div class="empty">낼 주문 없음 — 지금 보유가 계획과 같아.</div></div>`;
+  else {
+    const buy = rows.filter(r => r.side === "buy"), sell = rows.filter(r => r.side === "sell");
+    const amt = a => a.reduce((x, r) => x + r.amount, 0);
+    h += `<div class="list">` + [...sell, ...buy].map(r => {
+      const b = r.side === "buy";
+      const who = (r.brk ? `돌파 ${num(r.brk)}` : "") + (r.brk && r.rot ? " · " : "") + (r.rot ? `순환 ${num(r.rot)}` : "");
+      return `<div class="row"><div class="nm"><span class="badge ${b ? "b-buy" : "b-sell"}">${b ? "매수" : "매도"}</span> ${esc(r.name)}</div>
+        <div class="r1 num">${num(r.qty)}주</div>
+        <div class="s1 num">${esc(r.code)} · ${who} · 기준가 ${num(r.ref)}${b && r.limit ? ` · 장전 지정가 ${num(r.limit)}` : " · 시장가"}</div>
+        <div class="r2 num mut">약 ${won(r.amount)}</div></div>`;
+    }).join("") + `</div><div class="note" style="margin-top:10px">매수 ${buy.length}건 약 ${won(amt(buy))} · 매도 ${sell.length}건 약 ${won(amt(sell))}</div>`;
+  }
+  $("#p-next").innerHTML = h;
+}
+
+function rToday() {
+  const s = S;
+  let h = "";
+  if (s.weekday >= 5) h += `<div class="note">주말 — 오늘은 쉰다.</div>`;
+  h += `<div class="jobs">` + (s.jobs || []).map(j => `<div class="job ${j.status}"><div class="t num">${esc(j.at)}</div><div class="n">${esc(j.name)}</div>
+    <div class="i">${esc(j.status === "done" ? (j.done ? j.done + " " : "") + (j.info === "ok" ? "완료" : j.info) : j.status === "missed" ? "지나감" : "대기")}</div></div>`).join("") + `</div>`;
+  const o = s.orders || [];
+  const sold = o.filter(r => r.side === "sell" && r.pnl != null), net = sold.reduce((a, r) => a + r.pnl, 0);
+  h += `<div class="sec-t">오늘 주문${sold.length ? ` · 판 것 손익 <span class="${cls(net)}">${signed(net)}</span> (${sold.length}건)` : ""}</div>`;
+  const pl = r => r.side !== "sell" ? `<span class="faint">—</span>`
+    : r.pnl != null ? `<span class="${cls(r.pnl)}">${signed(r.pnl)} (${pct(r.pnl_pct, 1)})</span>`
+    : !r.filled ? `<span class="faint">—</span>` : `<span class="mut">${r.cost ? "확인 중" : "원가 모름"}</span>`;
+  if (!o.length) h += `<div class="list"><div class="empty">오늘 낸 주문 없음</div></div>`;
+  else h += `<div class="list tscroll"><table class="num"><tr><th>시각</th><th>종목</th><th>구분</th><th class="r">손익</th><th class="r">수량</th><th class="r">체결</th><th class="r">체결가</th><th>상태</th><th>이유</th></tr>` +
+    o.map(r => `<tr><td>${esc(r.at)}</td><td>${esc(r.name)}</td><td class="${r.side === "buy" ? "up" : "down"}">${r.side === "buy" ? "매수" : "매도"}${r.kind === "limit" ? " " + num(r.price) : " 시장가"}</td>
+      <td class="r">${pl(r)}</td><td class="r">${num(r.qty)}</td><td class="r">${num(r.filled)}</td><td class="r">${r.avg ? num(r.avg) : "—"}</td><td>${esc(r.status)}</td><td class="mut">${esc(r.why)}</td></tr>`).join("") + `</table></div>`;
+  if (sold.length) h += `<div class="note" style="margin-top:10px">손익 = 판 금액 − 산 금액 (산 가격은 증권사 평균단가, 수수료·세금 추정 포함). 지난 날 것까지는 '손익' 탭.</div>`;
+  setPanel("#p-today", h);
+}
+
+function rPnl() {
+  const s = S, p = s.pnl || {}, es = p.sells || [];
+  const mine = (s.holdings || []).filter(h => h.mine > 0 && h.avg > 0 && h.price > 0);
+  const unreal = mine.reduce((a, h) => a + (h.price - h.avg) * h.mine, 0);
+  const chip = (k, v, sub) => `<div class="chip"><div class="k">${k}</div><div class="v num ${v == null ? "mut" : cls(v)}">${v == null ? "—" : signed(v)}</div><div class="s">${sub}</div></div>`;
+  const t = p.today || {}, m = p.month || {}, a = p.all || {};
+  let h = `<div class="chips" style="margin-top:0">` +
+    chip("오늘 판 것", t.n ? t.net : null, `${t.n || 0}건`) +
+    chip("이번 달 판 것", m.n ? m.net : null, `${m.n || 0}건`) +
+    chip("판 것 전체", a.n ? a.net : null, a.n ? `${esc(p.since)}부터 ${a.n}건` : "아직 없음") +
+    chip("지금 보유 평가손익", s.live && mine.length ? unreal : null, s.live ? `${mine.length}종목 · 수수료·세금 전` : "미리보기") + `</div>`;
+  if (p.unknown) h += `<div class="banner warn">오늘 판 것 중 ${p.unknown}건은 산 가격(평균단가)을 몰라 손익을 못 셈 — 다 팔려서 잔고에서 사라진 뒤라 나중에 채울 수도 없음</div>`;
+  const chk = (p.pending || 0) - (p.unknown || 0);
+  if (chk > 0) h += `<div class="banner info">오늘 판 것 중 ${chk}건은 증권사 체결가 확인 중 — 들어오는 대로 1분 안에 손익이 잡혀</div>`;
+  h += `<div class="sec-t">판 것 손익${es.length ? ` (최근 ${es.length}건)` : ""}</div>`;
+  if (!es.length) h += `<div class="list"><div class="empty">아직 판 게 없어. 팔면 여기에 산 가격·판 가격·손익이 쌓여.</div></div>`;
+  else {
+    const days = {};
+    es.forEach(e => { const g = days[e.date] || (days[e.date] = { n: 0, net: 0 }); g.n++; g.net += e.net; });
+    let rows = "", day = null;
+    for (const e of es) {
+      if (e.date !== day) {
+        day = e.date;
+        rows += `<tr class="day"><td colspan="2">${esc(day)} · ${days[day].n}건</td><td class="r ${cls(days[day].net)}">${signed(days[day].net)}</td><td colspan="5"></td></tr>`;
+      }
+      rows += `<tr><td>${esc(e.at)}</td><td>${esc(e.name)}</td><td class="r ${cls(e.net)}">${signed(e.net)}</td><td class="r ${cls(e.pct)}">${pct(e.pct)}</td>
+        <td class="r">${num(e.qty)}</td><td class="r">${num(e.cost)}</td><td class="r">${num(e.px)}</td><td class="mut">${esc(e.why)}</td></tr>`;
+    }
+    h += `<div class="list tscroll"><table class="num"><tr><th>시각</th><th>종목</th><th class="r">손익</th><th class="r">수익률</th><th class="r">수량</th><th class="r">산 가격(평균)</th><th class="r">판 가격</th><th>이유</th></tr>${rows}</table></div>`;
+  }
+  h += `<div class="note" style="margin-top:10px">손익 = 판 금액 − 산 금액. 수수료(0.015%)·매도 세금(0.2%)은 추정치로 넣었고${s.mode === "paper" ? ", 가상 모의투자는 미끄러짐(사고팔 때 각각 0.1%)도 넣었어" : ""}.
+    산 가격은 팔 때의 증권사 평균단가라 같은 종목을 직접 들고 있으면 섞여서 계산돼. 기록은 최근 ${num(p.keep || 400)}건까지 남아.</div>`;
+  setPanel("#p-pnl", h);
+}
+
+function rCb() {
+  const c = S.closebet;
+  if (!c) { setPanel("#p-cb", `<div class="list"><div class="empty">종가베팅 정보가 없음 — 똘이를 새 버전으로 다시 켜면 보여</div></div>`); return; }
+  const chip = (k, v, sub) => `<div class="chip"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${sub || ""}</div></div>`;
+  const mark = hit => hit === true ? `<b class="up">맞음</b>` : hit === false ? `<span class="mut">아님</span>` : `<span class="faint">모름</span>`;
+  let h = "";
+  if (c.broken) h += `<div class="banner err">${esc(c.broken)}</div>`;
+  if (c.err) h += `<div class="banner warn">최근 오류: ${esc(c.err)}</div>`;
+  if (c.broken || c.start_cash == null) { setPanel("#p-cb", h || `<div class="list"><div class="empty">종가베팅 정보가 없음</div></div>`); return; }
+  const sh = c.shared, used = x => Math.round((x.used == null ? x.w : x.used) * 100), acc = S.account || {};
+  h += `<div class="note">코스닥150이 그날 바닥 근처에서 끝나는 날(월~수), 장 마감 동시호가에 ${esc(c.etf)}을 사서 다음날 아침에 판다.
+    ${sh ? `<b>추세추종 가상 계좌의 노는 현금으로 같이 굴려</b> (${esc(sh.since)}부터). 아침에 추세추종이 살 돈이 모자라면 그만큼 먼저 팔아. 실제 주문은 안 나가.`
+      : `<b>따로 도는 가상 계좌</b>(원금 ${won(c.start_cash)}, ${esc(c.created)}부터)라 실제 주문은 안 나가고 위 계좌와도 안 섞여.`}</div>`;
+  h += `<div class="chips" style="margin-top:0">` +
+    (sh ? chip("종가베팅으로 번 돈", `<span class="${cls(c.equity)}">${signed(c.equity)}</span>`, `${esc(sh.since)}부터, ${S.mode === "paper" ? "위 계좌에" : "가상 모의투자 계좌에"} 들어 있음`) +
+          (S.mode === "paper" ? chip("지금 노는 현금", acc.cash == null ? "—" : won(acc.cash), acc.equity ? `계좌의 ${Math.round(acc.cash / acc.equity * 100)}%` : "") : "")
+        : chip("가상 계좌 평가", won(c.equity), `현금 ${won(c.cash)}`) +
+          chip("누적 손익", `<span class="${cls(c.ret)}">${signed(c.equity - c.start_cash)}</span>`, pct(c.ret))) +
+    chip("거래", `${num(c.n)}번`, c.n ? `이긴 거 ${num(c.win)}번 (${Math.round(c.win / c.n * 100)}%) · 합계 ${signed(c.total)}` : "아직 없음") +
+    `<div class="chip cb-sw"><div class="k">종가베팅 ${c.enabled ? "켜짐" : "꺼짐"}</div><div class="sw ${c.enabled ? "on" : ""}" style="margin-top:6px" onclick="cbToggle()"><div class="tg"></div></div>
+      <div class="s">${c.enabled ? "끄면 새로 안 삼 (15:30 전 주문은 취소, 들고 있는 건 규칙대로 팖)" : "켜면 월~수 15:19에 판단"}</div></div>` + `</div>`;
+  h += `<div class="note" style="margin-top:10px">다음: <b style="color:var(--text)">${esc(c.next)}</b></div>`;
+  const p = c.pos, o = c.order;
+  h += `<div class="sec-t">지금</div>`;
+  if (o) h += `<div class="list"><div class="row"><div class="nm"><span class="badge b-buy">매수 주문</span> ${esc(c.etf)}</div><div class="r1 num">${num(o.qty)}주</div>
+      <div class="s1 num">장 마감 동시호가 · 15:30 종가에 체결 · 계좌 ${used(o)}% (공포 점수 ${o.score}${used(o) < Math.round(o.w * 100) - 1 ? `, 원래 ${Math.round(o.w * 100)}%인데 노는 현금까지만` : ""})</div><div class="r2 num mut">약 ${won(o.qty * o.px_check)}</div></div></div>`;
+  else if (p) {
+    const sold = (p.sells || []).map(x => `${esc(x.at.slice(11, 16))} ${num(x.qty)}주 × ${num(x.px)} (${esc(x.why)})`).join("<br>");
+    h += `<div class="list"><div class="row"><div class="nm"><span class="badge b-rot">보유</span> ${esc(c.etf)}</div><div class="r1 num">${won(p.value)}</div>
+      <div class="s1 num">${num(p.qty)}주${p.qty !== p.qty0 ? ` (처음 ${num(p.qty0)}주)` : ""} · 산 값 ${num(p.px)} (${esc(p.date)} 종가) · 지금 ${num(p.now_px)} · 계좌 ${used(p)}%</div>
+      <div class="r2 num ${cls(p.pnl)}">${signed(p.pnl)} · ${pct(p.pct)}</div></div></div>
+      <div class="note" style="margin-top:8px">${p.mode ? "매도 방식: " + esc(p.mode_txt) : "다음 거래일 9시 시가를 보고 매도 방식을 정해"}${sold ? "<br>판 것: " + sold : ""}</div>`;
+  } else h += `<div class="list"><div class="empty">들고 있는 거 없음</div></div>`;
+  const ck = c.check, ev = (ck && ck.ev) || c.live;
+  h += `<div class="sec-t">오늘 판단${ck ? ` · ${esc(ck.at)} 최종` : ev && ev.ok ? ` · 지금 기준 미리보기 (${esc(ev.at)})` : ""}</div>`;
+  if (ck) h += `<div class="banner ${ck.buy ? "info" : "warn"}" style="margin-top:0">${ck.buy ? `산다 — ${num(ck.qty)}주, 계좌 ${used(ck)}%${used(ck) < Math.round(ck.w * 100) - 1 ? " (노는 현금까지만)" : ""}` : `안 삼 — ${esc(ck.why)}`}</div>`;
+  if (ev && ev.ok) {
+    const r = (nm, v, ok) => `<tr><td>${nm}</td><td class="r">${v}</td><td>${ok}</td></tr>`;
+    const ibsOk = ev.ibs != null && ev.ibs < 0.3, brOk = ev.breadth != null && ev.breadth >= 0.35;
+    h += `<div class="list tscroll"><table class="num"><tr><th>조건</th><th class="r">지금</th><th>판정</th></tr>` +
+      r("① 코스닥150 IBS 0.3 미만 (0=오늘 최저가)", ev.ibs == null ? "—" : ev.ibs.toFixed(2), mark(ev.ibs == null ? null : ibsOk)) +
+      r(`② 섹터 ETF 중 IBS 0.3 미만이 35% 이상`, ev.breadth == null ? `${ev.n_sec}개만 받음` : `${Math.round(ev.breadth * 100)}% (${ev.n_low}/${ev.n_sec})`, mark(ev.breadth == null ? null : brOk)) +
+      (ev.items || []).map(it => r(`공포 · ${esc(it.name)}`, esc(it.txt || ""), mark(it.hit))).join("") +
+      r("<b>공포 점수 → 살 크기</b>", `<b>${ev.score}점 → 계좌 ${Math.round(ev.w * 100)}%</b>`, ck ? (ck.buy ? `<b class="up">삼</b>` : `<span class="mut">안 삼</span>`) : ibsOk && brOk ? (sh && S.mode !== "paper" ? `<span class="mut">조건은 맞음 (이 모드에선 안 삼)</span>` : `<b class="up">지금이면 삼</b>`) : `<span class="mut">지금이면 안 삼</span>`) +
+      `</table></div>`;
+  } else if (ev && !ev.ok) h += `<div class="note">${esc(ev.why)}</div>`;
+  else if (!ck) h += `<div class="note">월~수 장중엔 지금 기준 판단을 1분마다 보여줘. 최종 판단은 15:19:30.</div>`;
+  const ts = c.trades || [];
+  h += `<div class="sec-t">거래 기록${ts.length ? ` (최근 ${ts.length}건)` : ""}</div>`;
+  if (!ts.length) h += `<div class="list"><div class="empty">아직 없어. 사고팔면 여기 쌓여.</div></div>`;
+  else h += `<div class="list tscroll"><table class="num"><tr><th>산 날</th><th>판 날</th><th class="r">손익</th><th class="r">수익률</th><th class="r">수량</th><th class="r">산 값</th><th class="r">판 값(평균)</th><th class="r">비중</th><th>판 이유</th></tr>` +
+    ts.map(t => `<tr><td>${esc(t.buy_date.slice(5))}${t.sep ? ` <span class="faint">따로</span>` : ""}</td><td>${esc(t.sell_date.slice(5))}</td><td class="r ${cls(t.pnl)}">${signed(t.pnl)}</td><td class="r ${cls(t.pct)}">${pct(t.pct)}</td>
+      <td class="r">${num(t.qty)}</td><td class="r">${num(t.buy)}</td><td class="r">${num(t.sell)}</td><td class="r">${used(t)}% (${t.score}점)</td><td class="mut">${esc(t.why)}</td></tr>`).join("") + `</table></div>`;
+  if (c.old) h += `<div class="note" style="margin-top:8px">'따로'는 합치기 전 별도 가상 계좌(원금 ${won(c.old.start_cash)})에서 한 거야. 그 계좌는 ${signed(c.old.total)}에서 마감했고 위 계좌 돈엔 안 들어가.</div>`;
+  h += `<div class="note" style="margin-top:10px"><b>규칙</b> — 살 때(15:19:30 판단, 15:20 동시호가): ① 코스닥150 IBS 0.3 미만 ② 섹터 ETF 16개 중 35% 이상이 IBS 0.3 미만.
+    크기는 공포 점수(오늘 −3%↓ · 3거래일 −5%↓ · 인버스÷레버리지 거래대금 1.27배↑ · 전날 밤 S&P500 60일선 아래 · 닛케이 하락)로 0~1점 50%, 2점 65%, 3점↑ 80%${sh ? " (노는 현금이 모자라면 있는 만큼만)" : ""}.<br>
+    팔 때(다음날): 시가가 +0.3%↑면 9시에 절반 → 남은 건 최고가 −0.4% · 시가 −0.7% · 9:30 중 먼저. 전날 밤 S&P500 −1%↓면 15:15에 전부. 시가가 +2%↑면 15:15까지 (시가 −3%면 손절).<br>
+    가상 체결: 동시호가는 종가 그대로, 장중 매도는 현재가 −1호가, 수수료 0.015%씩 (ETF라 세금 없음).</div>`;
+  setPanel("#p-cb", h);
+}
+async function cbToggle() {
+  if (VIEW || !S || !S.closebet) return;
+  try { await api("/api/closebet", { on: !S.closebet.enabled }); toast(S.closebet.enabled ? "종가베팅 끔 — 새로 안 삼" : "종가베팅 켬"); refresh(); }
+  catch (e) { toast(e.message, "err"); }
+}
+
+function rNl() {
+  const v = S.newslog;
+  if (!v) { setPanel("#p-nl", `<div class="list"><div class="empty">뉴스 기록 정보가 없음 — 똘이를 새 버전으로 다시 켜면 보여</div></div>`); return; }
+  let h = "";
+  if (v.err) h += `<div class="banner warn">최근 오류: ${esc(v.err)}</div>`;
+  if (v.ok === false) { setPanel("#p-nl", h || `<div class="list"><div class="empty">뉴스 기록 정보가 없음</div></div>`); return; }
+  if (v.busy) h += `<div class="banner info">${esc(v.busy)}</div>`;
+  const chs = v.channels || [], gs = v.groups || [], days = v.days || [];
+  h += `<div class="note"><b>주문 없이 기록만 해.</b> 텔레그램 공개 속보방 ${chs.length}곳을 장중엔 30초마다 읽고, 글에 나온 종목·테마가 그 뒤 어떻게 움직였는지 장 마감 뒤(15:45)에 분봉으로 계산해.
+    기준은 <b>'글 뜬 다음 1분 봉 시가에 샀으면'</b>이야 (장 전·밤사이 글은 그날 9시 시가). 수익은 비용 ${pct(v.cost)}, 장중은 추격 미끄러짐 ${pct(v.slip)}까지 뺀 값이야.</div>`;
+  const chip = (k, val, sub) => `<div class="chip"><div class="k">${k}</div><div class="v num">${val}</div><div class="s">${sub || ""}</div></div>`;
+  const done = days.filter(d => !d.skipped);
+  h += `<div class="chips" style="margin-top:0">` +
+    chip("오늘 읽은 글", num(v.today_posts), `${chs.filter(c => !c.err).length}/${chs.length}곳 정상`) +
+    chip("오늘 종목·테마 연결", num(v.today_linked), "글 기준") +
+    chip("결과 나온 날", `${done.length}일`, done.length ? `${esc(done[0].day.slice(5))} ~ ${esc(done[done.length - 1].day.slice(5))}` : "장 마감 뒤 계산") +
+    chip("종목·테마 사전", v.dict_at ? esc(v.dict_at.slice(5)) : "—", "매일 아침 새로") + `</div>`;
+  const P = x => `<span class="${cls(x)}">${pct(x)}</span>`;
+  const W = x => x == null ? "—" : Math.round(x * 100) + "%";
+  h += `<div class="sec-t">결과 (첫 언급만 · 비용 뺀 평균)</div>`;
+  if (!gs.some(g => g.n)) h += `<div class="list"><div class="empty">아직 결과 없음 — 장 마감 뒤(15:45) 그날 것부터 계산돼</div></div>`;
+  else h += `<div class="list tscroll"><table class="num"><tr><th>묶음</th><th class="r">건수</th><th class="r">글 전 30분 / 갭</th><th class="r">+1분</th><th class="r">+5분</th><th class="r">+30분</th><th class="r">종가</th><th class="r">+30분 이긴 비율</th><th class="r">+30분 중앙</th><th class="r">30분 안 최고</th></tr>` +
+    gs.map(g => `<tr><td>${esc(g.label)}</td><td class="r">${num(g.n)}</td><td class="r">${g.key.startsWith("intra") || g.key === "list" ? pct(g.pre30) : pct(g.gap)}</td>
+      <td class="r">${P(g.r1)}</td><td class="r">${P(g.r5)}</td><td class="r">${P(g.r30)}</td><td class="r">${P(g.rc)}</td><td class="r">${W(g.win_r30)}</td><td class="r">${P(g.med_r30)}</td><td class="r mut">${pct(g.mx30)}</td></tr>`).join("") + `</table></div>`;
+  h += `<div class="sec-t">채널별 (종목 첫 언급)</div><div class="list tscroll"><table class="num"><tr><th>채널</th><th class="r">장중 건수</th><th class="r">+5분</th><th class="r">+30분</th><th class="r">이긴 비율</th><th class="r">장 전 건수</th><th class="r">장 전 +30분</th><th>마지막 확인</th><th>마지막 글</th></tr>` +
+    (v.by_ch || []).map(c => { const st = chs.find(x => x.ch === c.ch) || {}; const a = c.intra || {}, b = c.pre || {};
+      return `<tr><td>${esc(c.name)}</td><td class="r">${num(a.n)}</td><td class="r">${P(a.r5)}</td><td class="r">${P(a.r30)}</td><td class="r">${W(a.win_r30)}</td>
+        <td class="r">${num(b.n)}</td><td class="r">${P(b.r30)}</td><td class="${st.err ? "down" : "mut"}">${st.err ? "오류 " + esc(st.err) : esc(st.at || "—")}</td><td class="mut">${esc(st.post || "—")}${st.gap ? ` <span class="down">(못 읽은 글 ${num(st.gap)}개)</span>` : ""}</td></tr>`; }).join("") + `</table></div>`;
+  if (days.length) h += `<div class="sec-t">날짜별</div><div class="list tscroll"><table class="num"><tr><th>날</th><th class="r">글</th><th class="r">장중 종목 첫 언급</th><th></th></tr>` +
+    days.slice().reverse().map(d => `<tr><td>${esc(d.day.slice(5))}</td><td class="r">${num(d.posts)}</td><td class="r">${num(d.n)}</td><td class="mut">${esc(d.skipped || "")}</td></tr>`).join("") + `</table></div>`;
+  const rs = v.recent || [];
+  h += `<div class="sec-t">최근 연결된 글</div>`;
+  if (!rs.length) h += `<div class="list"><div class="empty">아직 없어</div></div>`;
+  else h += `<div class="list tscroll"><table><tr><th>시각</th><th>채널</th><th>종목·테마</th><th>글</th></tr>` +
+    rs.map(r => `<tr><td class="num">${esc(r.ts.slice(5, 16))}${r.lag != null ? `<div class="faint">원문 뒤 ${Math.round(r.lag / 60)}분</div>` : ""}</td><td class="mut">${esc(r.ch)}</td>
+      <td>${r.names.map(esc).join(", ")}${r.more ? ` 외 ${r.more}` : ""}${r.themes.length ? `<div class="mut">#${r.themes.map(esc).join(" #")}</div>` : ""}</td><td class="mut">${esc(r.txt)}</td></tr>`).join("") + `</table></div>`;
+  h += `<div class="note" style="margin-top:10px"><b>보는 법</b> — '글 전 30분'이 이미 크면 뉴스가 뜨기 전에 값에 반영된 거야. '+1분·+5분'이 비용 빼고도 꾸준히 플러스여야 '뜨자마자 사기'가 남는 거고, '30분 안 최고'는 잘 팔았을 때 최대치(못 먹는 경우가 많음)야.
+    같은 종목이 60분 안에 또 나오면 첫 언급이 아니라서 빼. 종목 6개 넘게 나오는 글(급등 종목 정리 등)은 '목록 글'로 따로 봐. 테마는 네이버 테마 구성원(시총 300억↑, 큰 순 40개) 평균이야.
+    빠른속보 무료판은 원문보다 3~10분 늦게 올라와서 그 늦음까지 결과에 들어가.</div>`;
+  setPanel("#p-nl", h);
+}
+
+function rCurve() {
+  const s = S, c = s.curve || {}, cap = s.model.capital || 1;
+  const ks = c.kospi || [], k0 = ks.length ? ks[0][1] : 1;
+  const series = [
+    { name: "모델 (가상 계좌)", color: "#9b9da9", pts: c.model || [] },
+    { name: "코스피 (같은 원금으로)", color: "#4b4d58", pts: ks.map(([d, v]) => [d, cap * v / k0]) },
+  ];
+  if ((c.program || []).length) series.unshift({ name: "자동매매 몫", color: "#f04452", pts: c.program });
+  const all = series.flatMap(x => x.pts);
+  if (all.length < 2) { $("#p-curve").innerHTML = `<div class="chart"><div class="empty">곡선은 장이 이틀 이상 지나면 보인다 (시작 ${esc(s.model.start_date || "")}).</div></div>`; return; }
+  const dates = [...new Set(all.map(p => p[0]))].sort(), di = Object.fromEntries(dates.map((d, i) => [d, i]));
+  const vals = all.map(p => p[1]), lo = Math.min(...vals, cap), hi = Math.max(...vals, cap), pad = (hi - lo) * .08 || cap * .01;
+  const W = 900, H = 320, L = 70, R = 12, T = 10, B = 28, y0 = lo - pad, y1 = hi + pad;
+  const X = i => L + (dates.length === 1 ? 0 : i * (W - L - R) / (dates.length - 1)), Y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = y0 + (y1 - y0) * k / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2c35"/><text x="${L - 8}" y="${Y(v) + 4}" fill="#6c6e7a" font-size="11" text-anchor="end">${(v / 1e4).toFixed(0)}만</text>`; }
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(cap)}" y2="${Y(cap)}" stroke="#55576a" stroke-dasharray="4 4"/>`;
+  g += `<text x="${L}" y="${H - 8}" fill="#6c6e7a" font-size="11">${dates[0]}</text><text x="${W - R}" y="${H - 8}" fill="#6c6e7a" font-size="11" text-anchor="end">${dates[dates.length - 1]}</text>`;
+  [...series].reverse().forEach(x => { if (x.pts.length) g += `<polyline fill="none" stroke="${x.color}" stroke-width="${x.color === "#f04452" ? 2.6 : 2}" stroke-linejoin="round" points="${x.pts.map(([d, v]) => X(di[d]).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/>`; });
+  $("#p-curve").innerHTML = `<div class="chart"><div class="legend">${series.map(x => `<span><i style="background:${x.color}"></i>${esc(x.name)} ${x.pts.length ? pct(x.pts[x.pts.length - 1][1] / cap - 1) : ""}</span>`).join("")}</div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="수익 곡선">${g}</svg></div>`;
+}
+
+function rLog() {
+  const lines = S.logs || [];
+  $("#p-log").innerHTML = `<div class="logs">${lines.length ? lines.map(l => {
+    const c = /오류|실패|거부/.test(l) ? "e" : /주의|유실|긴급/.test(l) ? "w" : /체결:|주문 접수/.test(l) ? "o" : "";
+    return `<div class="${c}">${esc(l)}</div>`; }).join("") : "아직 기록 없음"}</div>`;
+}
+
+function rSet() {
+  const s = S;
+  for (const m of ["mock", "real"]) {
+    const k = s.keys[m];
+    $("#ks-" + m).innerHTML = k.set ? `<span style="color:var(--ok)">● 저장됨</span> · 앱키 ${esc(k.appkey)} · 계좌 ${esc(k.account)}` : `<span class="faint">● 아직 없음</span>`;
+  }
+  const kx = s.krx || {};
+  $("#ks-krx").innerHTML = kx.set
+    ? `<span style="color:var(--ok)">● 저장됨</span> · 키 ${esc(kx.key)} · ${esc(kx.saved)} 저장` +
+      (kx.expiry_warn ? ` · <span class="up">저장한 지 ${kx.age}일 — 이용기간(12개월) 끝나기 전에 KRX 마이페이지 → 이용현황에서 갱신. 갱신했으면 같은 키를 여기 다시 저장하면 이 안내가 꺼짐</span>` : "")
+    : `<span class="faint">● 아직 없음 (종목 목록은 FDR로 받는 중)</span>`;
+  $("#krx-last").innerHTML = (kx.err ? `<span class="up">최근 실패 (${esc(kx.err_at)}) — ${esc(kx.err)}</span><br>` : "") +
+    esc(kx.line ? `최근 대조 (${kx.at}, 목록 ${kx.src}) — ${kx.line}`
+      : (kx.set && !kx.err ? "아직 대조 전 — 다음 데이터 갱신(저녁 20:30) 때 처음 한다" : ""));
+  const ph = s.phone || {};
+  $("#ks-ph").innerHTML = ph.set
+    ? `<span style="color:var(--ok)">● 켜짐</span> · <a href="${esc(ph.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${esc(ph.url)}</a>`
+      + (ph.at ? ` · 마지막으로 올림 ${esc(ph.at)}` : " · 아직 안 올림") + (ph.n ? ` (오늘 ${ph.n}번)` : "")
+      + (ph.err ? `<br><span class="up">최근 실패 (${esc(ph.err_at)}) — ${esc(ph.err)}</span>` : "")
+      + (ph.app_err ? `<br><span class="up">폰 화면 파일 올리기 실패 (${esc(ph.app_err_at)}) — ${esc(ph.app_err)} (현황은 계속 올림)</span>` : "")
+      + (ph.pages_todo ? `<br><span class="up"><b>마지막 한 단계</b>: <a href="${esc(ph.pages_link)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">GitHub Pages 설정</a> 열고
+        Branch를 <b>main</b> · <b>/(root)</b>로 고른 뒤 Save. 1~2분 뒤 QR을 찍으면 열려 (켜지면 이 안내가 저절로 사라져)</span>` : "")
+    : `<span class="faint">● 꺼짐</span>`;
+  $("#sw-start").classList.toggle("on", !!s.startup);
+  $("#sw-watch").classList.toggle("on", !!s.watchdog);
+  const m = s.model || {};
+  $("#cfg").innerHTML = `<div class="k">원금</div><div>${won(m.capital)}</div><div class="k">시작일</div><div>${esc(m.start_date || "")}</div>
+    <div class="k">계획 기준</div><div>${esc(m.data_date || "")} 종가 (${esc((m.made_at || "").replace("T", " ").slice(0, 16))} 계산)</div>
+    <div class="k">구성</div><div>돌파 50% (손절 -7%, +14%에 본전) + 순환 50% (매주 첫 거래일)</div><div class="k">버전</div><div>${esc(s.version)}</div>`;
+}
+
+// 조작
+$$("#seg button").forEach(b => b.onclick = async () => {
+  const mode = b.dataset.m;
+  if (!S || mode === S.mode) return;
+  if ((mode === "mock" || mode === "real") && !(S.keys && S.keys[mode] && S.keys[mode].set)) {     // 키가 없으면 키 넣는 칸으로
+    toast(`${b.textContent} 키부터 넣어야 해 — 아래 ${b.textContent} 칸에 앱키·앱시크릿·계좌번호를 넣고 저장`, "err");
+    goKeys(mode);
+    return;
+  }
+  let confirm;
+  if (mode === "real") {
+    confirm = await ask("실전으로 바꿀까?", "실전 계좌에 연결한다. 바꾼 뒤 자동매매 스위치를 켜야 실제 주문이 나가. 계속하려면 '실전'이라고 입력.", "실전");
+    if (confirm == null) return;
+  }
+  try { await api("/api/mode", { mode, confirm }); toast(`${b.textContent}로 바꿨어 (자동매매는 꺼진 상태)`); refresh(); } catch (e) { toast(e.message, "err"); }
+});
+$("#sw").onclick = async () => {
+  if (!S || VIEW) return;
+  if (S.mode === "preview") {
+    await guide("미리보기 모드라 스위치를 못 켜", "미리보기는 주문 없이 모델이 뭘 할지만 보여주는 모드야. 위에서 '가상 모의투자'를 고르면 키 없이 바로 켤 수 있어 (진짜 돈 안 씀). 한국투자증권 모의투자는 설정 탭에서 키를 저장한 뒤 '모의투자'를 고르면 돼.");
+    return;
+  }
+  const on = !S.enabled;
+  if (on && S.mode === "real" && !(await ask("실전 자동매매를 켤까?", "켜면 다음 장부터 실전 계좌로 실제 주문이 나간다 (장전 08:45). 모델이 정한 수량만 사고팔고, 원래 있던 종목은 안 건드린다. 같은 계좌를 다른 PC에서도 켜두면 주문이 두 번 나가니 PC 한 대에서만 켤 것.")))
+    return;
+  if (on && S.mode === "mock" && !(await ask("모의투자 자동매매를 켤까?", "다음 장부터 모의투자 계좌로 주문이 나간다. 같은 계좌는 PC 한 대에서만 켤 것.")))
+    return;
+  if (!on && !(await ask("자동매매를 끌까?", "끄면 새 주문과 손절 감시가 멈춘다. 이미 낸 주문은 그대로 남는다 (모두 취소하려면 설정 탭의 긴급 정지).")))
+    return;
+  try { await api("/api/enable", { on }); toast(on ? "자동매매 켬" : "자동매매 끔"); refresh(); } catch (e) { toast(e.message, "err"); }
+};
+$$(".card[data-k]").forEach(card => {
+  const mode = card.dataset.k, msg = card.querySelector("[data-msg]"), f = n => card.querySelector(`[data-f=${n}]`);
+  card.querySelector("[data-a=save]").onclick = async () => {
+    msg.textContent = "저장 중…"; msg.className = "msg mut";
+    try {
+      await api("/api/keys", { mode, appkey: f("appkey").value, appsecret: f("appsecret").value, account: f("account").value });
+      f("appkey").value = f("appsecret").value = f("account").value = "";
+      msg.textContent = "저장했어 (암호화). '연결 시험'으로 확인해봐."; msg.className = "msg"; msg.style.color = "var(--ok)"; refresh();
+    } catch (e) { msg.textContent = e.message; msg.className = "msg up"; }
+  };
+  card.querySelector("[data-a=test]").onclick = async () => {
+    msg.textContent = "연결 중…"; msg.className = "msg mut"; msg.style.color = "";
+    try {
+      const r = await api("/api/test", { mode });
+      if (r.ok) { msg.innerHTML = `연결 성공 · 계좌 ${esc(r.account)} · 총평가 ${won(r.equity)} · 현금 ${won(r.cash)} · 보유 ${r.holdings}종목`; msg.style.color = "var(--ok)"; }
+      else { msg.textContent = "실패: " + r.error; msg.className = "msg up"; }
+    } catch (e) { msg.textContent = e.message; msg.className = "msg up"; }
+  };
+});
+function krxBusy(on) { for (const id of ["#krx-save", "#krx-test", "#krx-clear"]) $(id).disabled = on; }
+$("#krx-save").onclick = async () => {
+  const m = $("#krx-msg"); m.textContent = "저장 중…"; m.className = "msg mut"; m.style.color = "";
+  krxBusy(true);
+  try {
+    await api("/api/krx_key", { key: $("#krx-key").value });
+    $("#krx-key").value = "";
+    m.textContent = "저장했어 (암호화). '연결 시험'으로 4개 API가 다 승인됐는지 확인해봐."; m.className = "msg"; m.style.color = "var(--ok)"; refresh();
+  } catch (e) { m.textContent = e.message; m.className = "msg up"; }
+  finally { krxBusy(false); }
+};
+$("#krx-test").onclick = async () => {
+  const m = $("#krx-msg"); m.textContent = "KRX에 물어보는 중… (최대 1분)"; m.className = "msg mut"; m.style.color = "";
+  krxBusy(true);
+  try {
+    const r = await api("/api/krx_test", {});
+    m.innerHTML = r.apis.map(a => `${a.ok ? "✔" : "✖"} ${esc(a.name)} — ${esc(a.info)}${a.day ? ` (${esc(a.day)} 데이터)` : ""}`).join("<br>");
+    m.className = r.ok ? "msg" : "msg up"; m.style.color = r.ok ? "var(--ok)" : "";
+  } catch (e) { m.textContent = e.message; m.className = "msg up"; }
+  finally { krxBusy(false); }
+};
+$("#krx-clear").onclick = async () => {
+  if (!(await ask("KRX 인증키를 지울까?", "지우면 종목 목록을 다시 FDR(비공식 경로)로 받는다. 매매에는 영향 없음."))) return;
+  krxBusy(true);
+  try { await api("/api/krx_key", { clear: true }); $("#krx-msg").textContent = ""; toast("KRX 인증키 지움"); refresh(); } catch (e) { toast(e.message, "err"); }
+  finally { krxBusy(false); }
+};
+// 폰 앱
+function phBusy(on) { for (const id of ["#ph-save", "#ph-qr-b", "#ph-push", "#ph-clear"]) $(id).disabled = on; }
+async function phShowQr() {
+  const r = await api("/api/phone_qr", {});
+  const box = $("#ph-qr");
+  box.innerHTML = `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">${r.svg || ""}
+    <div class="note" style="margin:0;flex:1;min-width:220px">폰 카메라로 이 QR을 찍어 → 열리면 공유 버튼 → <b>홈 화면에 추가</b>.<br>
+    QR이 안 되면 폰에서 아래 주소를 열고 암호를 넣어.<br>
+    주소: <b style="color:var(--text)">${esc(r.url)}</b><br>암호: <b style="color:var(--text);letter-spacing:1px">${esc(r.pw)}</b><br>
+    <span class="faint">아이폰은 홈 화면에 추가한 앱을 처음 열 때 이 암호를 한 번 넣어야 해 (사파리와 저장소가 따로라서).
+    처음 만든 직후엔 GitHub가 화면을 준비하느라 1~2분 동안 404가 뜰 수 있어. 이 QR은 암호가 들어 있으니 남한테 보여주지 마.</span><br>
+    <button class="btn" style="margin-top:8px" onclick="$('#ph-qr').style.display='none';$('#ph-qr').innerHTML=''">QR 닫기</button></div></div>`;
+  box.style.display = "";
+}
+$("#ph-save").onclick = async () => {
+  const m = $("#ph-msg"); m.textContent = "GitHub에 폰 화면 만드는 중… (30초쯤)"; m.className = "msg mut"; m.style.color = "";
+  phBusy(true);
+  try {
+    const r = await api("/api/phone_setup", { token: $("#ph-token").value });
+    $("#ph-token").value = "";
+    m.textContent = r.pages_todo ? `${r.made ? "만들었어" : "다시 연결했어"} — 위 '마지막 한 단계'(GitHub Pages 켜기)를 하고 1~2분 뒤 아래 QR을 폰으로 찍어.`
+      : `${r.made ? "만들었어" : "다시 연결했어"} — 아래 QR을 폰으로 찍어.`;
+    m.className = "msg"; m.style.color = "var(--ok)";
+    await phShowQr(); refresh();
+  } catch (e) { m.textContent = e.message; m.className = "msg up"; }
+  finally { phBusy(false); }
+};
+$("#ph-qr-b").onclick = async () => { try { await phShowQr(); } catch (e) { const m = $("#ph-msg"); m.textContent = e.message; m.className = "msg up"; m.style.color = ""; } };
+$("#ph-push").onclick = async () => {
+  const m = $("#ph-msg"); m.textContent = "올리는 중…"; m.className = "msg mut"; m.style.color = "";
+  phBusy(true);
+  try { await api("/api/phone_push", {}); m.textContent = "올렸어 — 폰 앱을 다시 열면 보여 (늦어도 1분)"; m.className = "msg"; m.style.color = "var(--ok)"; refresh(); }
+  catch (e) { m.textContent = e.message; m.className = "msg up"; }
+  finally { phBusy(false); }
+};
+$("#ph-clear").onclick = async () => {
+  if (!(await ask("폰 앱을 끌까?", "더는 GitHub에 안 올린다. 폰 앱엔 마지막 자료가 남고 '오래된 자료'라고 뜬다. 다시 켜면 새 암호가 생겨서 폰에서 QR을 다시 찍어야 한다. GitHub 저장소(ddori-view)는 안 지우니까, 아예 없애려면 github.com에서 그 저장소 Settings 맨 아래 Delete this repository."))) return;
+  phBusy(true);
+  try { await api("/api/phone_clear", {}); $("#ph-qr").style.display = "none"; $("#ph-qr").innerHTML = ""; $("#ph-msg").textContent = ""; toast("폰 앱 끔"); refresh(); }
+  catch (e) { toast(e.message, "err"); }
+  finally { phBusy(false); }
+};
+async function ackPast() {
+  if (!(await ask("지난 주문 확인 완료", "증권사 앱에서 그날 이 프로그램 주문(체결·미체결)을 확인했고 장부와 맞다면 확인을 누른다. 체결이 장부에 반영 안 된 채로 마무리되므로, 실제로 체결된 게 있으면 누르지 말고 기다릴 것."))) return;
+  try { const r = await api("/api/ack_past", {}); toast(`${r.days}일치 마무리`); refresh(); } catch (e) { toast(e.message, "err"); }
+}
+$("#sw-start").onclick = async () => { try { const r = await api("/api/startup", { on: !S.startup }); toast(r.startup ? "윈도우 시작 시 자동 실행 켬" : "자동 실행 끔"); refresh(); } catch (e) { toast(e.message, "err"); } };
+$("#sw-watch").onclick = async () => { try { const r = await api("/api/watchdog", { on: !S.watchdog }); toast(r.watchdog ? "감시 켬 — 갑자기 꺼지면 3분 안에 다시 켠다" : "감시 끔"); refresh(); } catch (e) { toast(e.message, "err"); } };
+$("#b-plan").onclick = async () => { try { await api("/api/plan", {}); $("#m-run").textContent = "데이터 갱신·계획 계산 시작 (3~5분)"; refresh(); } catch (e) { $("#m-run").textContent = e.message; } };
+$("#b-panic").onclick = async () => {
+  if (!(await ask("긴급 정지", "자동매매를 끄고, 아직 체결 안 된 이 프로그램 주문을 모두 취소한다. 이미 산 주식은 그대로 둔다."))) return;
+  try { const r = await api("/api/panic", {}); toast(`자동매매 끔 · 미체결 ${r.cancelled}건 취소`); refresh(); } catch (e) { toast(e.message, "err"); }
+};
+$("#b-quit").onclick = async () => {
+  if (!(await ask("프로그램 종료", "끄면 손절 감시와 주문이 멈춘다. 다시 켜려면 run_auto.bat 실행."))) return;
+  try { await api("/api/quit", {}); } catch (e) {}
+  $("#lost-m").textContent = "종료했어"; $("#lost").classList.add("show"); clearInterval(TIMER);
+};
+
+setTab(TAB);
+refresh();
+const TIMER = setInterval(() => { if (!document.hidden) refresh(); }, VIEW ? 75000 : 2500);     // PC: 서버는 가상 모의투자 장중 5초마다 시세 갱신 / 폰: 75초마다 (GitHub 한도 시간당 60번 안쪽)
+if (VIEW && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
